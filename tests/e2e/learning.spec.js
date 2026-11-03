@@ -16,6 +16,7 @@ async function call(client, method, path, status, data) {
 
 test("un participante autorizado se inscribe, entrega, aprueba y verifica su certificado", async ({ page, playwright }) => {
   const admin = await playwright.request.newContext();
+  const outsider = await playwright.request.newContext();
   try {
     await call(admin, "POST", "/auth/login", 200, {
       email: process.env.E2E_ADMIN_EMAIL ?? "admin@example.gov",
@@ -63,6 +64,13 @@ test("un participante autorizado se inscribe, entrega, aprueba y verifica su cer
     const enrollment = enrollments.find(item => item.courseId === course.id);
     expect(enrollment?.id).toBeTruthy();
     const claim = "/certificates/enrollments/" + enrollment.id + "/claim";
+    const outsiderEmail = "outsider-" + suffix + "@example.test";
+    await call(admin, "POST", "/users/authorized-emails", 201, { email: outsiderEmail, role: "student" });
+    await call(outsider, "POST", "/auth/register", 201, { ...account, email: outsiderEmail });
+    await call(outsider, "POST", "/auth/login", 200, { email: outsiderEmail, password });
+    const outsiderCatalog = await call(outsider, "GET", "/courses/catalog", 200);
+    expect(outsiderCatalog.map(item => item.id)).not.toContain(course.id);
+    await call(outsider, "POST", claim, 403);
     await call(student, "POST", claim, 409);
     const attemptPath = id => "/progress/activities/" + id + "/attempts";
     const answer = { response: { Respuesta: "Evidencia de aprendizaje" } };
@@ -109,6 +117,7 @@ test("un participante autorizado se inscribe, entrega, aprueba y verifica su cer
     await call(student, "POST", "/auth/login", 401, { email, password });
     await call(student, "POST", "/auth/login", 200, { email, password: newPassword });
   } finally {
+    await outsider.dispose();
     await admin.dispose();
   }
 });
