@@ -16,7 +16,7 @@ test("el despliegue sirve la SPA y conserva la sesión segura detrás de Caddy",
     new URL(response.url()).pathname === "/api/auth/login" && response.request().method() === "POST"
   );
   await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click();
-  await expect(await loginResponse).toBeOK();
+  expect((await loginResponse).status(), "POST /api/auth/login").toBe(200);
   await expect(page).toHaveURL("https://localhost/admin");
 
   const sessionCookie = (await page.context().cookies()).find(cookie => cookie.name === "integrity_token");
