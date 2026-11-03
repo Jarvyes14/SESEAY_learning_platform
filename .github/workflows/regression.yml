@@ -90,3 +90,54 @@ jobs:
             test-results/
             playwright-report/
             playwright-artifacts/
+
+  deployment:
+    name: Despliegue Docker HTTPS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMPOSE_FILE: docker-compose.prod.yml
+      COMPOSE_PROJECT_NAME: seseay-regression
+      APP_DOMAIN: localhost
+      ACME_EMAIL: admin@example.test
+      PUBLIC_APP_URL: https://localhost
+      PUBLIC_API_URL: /api
+      POSTGRES_USER: regression
+      POSTGRES_PASSWORD: regression
+      POSTGRES_DB: regression
+      JWT_SECRET: only-for-ephemeral-docker-deployment
+      INITIAL_ADMIN_EMAIL: admin@example.test
+      INITIAL_ADMIN_PASSWORD: 'RegressionAdmin!123'
+      PGADMIN_DEFAULT_EMAIL: admin@example.test
+      PGADMIN_DEFAULT_PASSWORD: 'UnusedRegression!123'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Construir y arrancar el stack de producción
+        run: docker compose up --build --wait --wait-timeout 180
+      - name: Probar el acceso HTTPS a través del proxy
+        run: |
+          curl --insecure --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 2 --max-time 5 https://localhost/health
+          npx playwright test --config playwright.deployment.config.js
+      - name: Guardar diagnóstico de Docker
+        if: always()
+        run: |
+          mkdir -p ci-logs
+          docker compose ps --all > ci-logs/compose-ps.log
+          docker compose logs --no-color > ci-logs/compose.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultados-despliegue-docker
+          path: |
+            ci-logs/
+            playwright-report/
+            playwright-artifacts/
+      - name: Descartar contenedores y datos temporales
+        if: always()
+        run: docker compose down --volumes --remove-orphans

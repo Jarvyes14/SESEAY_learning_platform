@@ -70,3 +70,5 @@ El workflow Regresión se ejecuta en pushes a ramas distintas de main y en PR ha
 Abre una PR para registrar los tres checks. En la regla de protección de main, exige pull requests y selecciona los checks Regresión (chromium), Regresión (firefox) y Regresión (webkit). Verifica los nombres tal como aparecen en la primera ejecución y exige que la rama esté al día antes de integrar. Restringe los permisos de bypass si el bloqueo debe aplicarse también a administradores.
 
 Para ejecutar E2E localmente, usa un entorno desechable con PostgreSQL y Mailpit. Configura E2E_ADMIN_EMAIL y E2E_ADMIN_PASSWORD con las credenciales del seed y E2E_MAILPIT_URL si el buzón no está en http://localhost:8025. El recorrido académico deja registros en la base temporal, que CI descarta al finalizar.
+
+El check **Despliegue Docker HTTPS** construye y arranca el Compose de producción en GitHub Actions con datos temporales. Chromium verifica el acceso por Caddy, la cookie segura y la recarga de una ruta protegida. Caddy usa su CA local para localhost y Playwright acepta ese certificado de prueba. Cuando aparezca el check en la PR, agrégalo a la lista de checks requeridos de main.
