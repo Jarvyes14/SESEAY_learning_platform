@@ -1,0 +1,92 @@
+name: Regresión
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regression-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Regresión (${{ matrix.browser }})
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: regression
+          POSTGRES_PASSWORD: regression
+          POSTGRES_DB: regression
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready -U regression -d regression" --health-interval=5s --health-timeout=5s --health-retries=10
+      mailpit:
+        image: axllent/mailpit:v1.27.0
+        ports: ['1025:1025', '8025:8025']
+    env:
+      SMTP_HOST: localhost
+      SMTP_PORT: '1025'
+      SMTP_FROM: no-reply@example.test
+      DATABASE_URL: postgresql://regression:regression@localhost:5432/regression
+      JWT_SECRET: only-for-ephemeral-regression-environment
+      INITIAL_ADMIN_EMAIL: admin@example.test
+      INITIAL_ADMIN_PASSWORD: 'RegressionAdmin!123'
+      E2E_ADMIN_EMAIL: admin@example.test
+      E2E_ADMIN_PASSWORD: 'RegressionAdmin!123'
+      E2E_BROWSER: ${{ matrix.browser }}
+      E2E_BASE_URL: http://localhost:3000
+      E2E_API_URL: http://localhost:4000/api
+      VITE_API_URL: http://localhost:4000/api
+      CLIENT_URL: http://localhost:3000
+      COOKIE_SECURE: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+            frontend/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix backend
+      - run: npm ci --prefix frontend
+      - run: npm run prisma:generate --prefix backend
+      - run: npm test --prefix backend
+      - run: npm run test:unit
+      - run: npm run test:api
+      - run: npm run lint --prefix frontend
+      - run: npm run build --prefix frontend
+      - run: npm run prisma:deploy --prefix backend
+      - run: npm run prisma:seed --prefix backend
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Pruebas con la aplicación y PostgreSQL
+        run: |
+          mkdir -p ci-logs
+          npm start --prefix backend > ci-logs/backend.log 2>&1 &
+          npm run preview --prefix frontend -- --port 3000 --strictPort > ci-logs/frontend.log 2>&1 &
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused http://localhost:4000/health
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3000/ > /dev/null
+          npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultados-regresion-${{ matrix.browser }}
+          path: |
+            ci-logs/
+            test-results/
+            playwright-report/
+            playwright-artifacts/

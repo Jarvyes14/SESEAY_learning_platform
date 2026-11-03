@@ -62,3 +62,11 @@ npm run test:e2e
 npm run test:all
 npm run test:report
 ```
+
+## GitHub Actions y protección de main
+
+El workflow Regresión se ejecuta en pushes a ramas distintas de main y en PR hacia main. Cada navegador recibe su propia base temporal y su propio buzón Mailpit. La suite aplica migraciones, arranca el frontend compilado y la API, y conserva los reportes y las trazas como artefactos.
+
+Abre una PR para registrar los tres checks. En la regla de protección de main, exige pull requests y selecciona los checks Regresión (chromium), Regresión (firefox) y Regresión (webkit). Verifica los nombres tal como aparecen en la primera ejecución y exige que la rama esté al día antes de integrar. Restringe los permisos de bypass si el bloqueo debe aplicarse también a administradores.
+
+Para ejecutar E2E localmente, usa un entorno desechable con PostgreSQL y Mailpit. Configura E2E_ADMIN_EMAIL y E2E_ADMIN_PASSWORD con las credenciales del seed y E2E_MAILPIT_URL si el buzón no está en http://localhost:8025. El recorrido académico deja registros en la base temporal, que CI descarta al finalizar.
