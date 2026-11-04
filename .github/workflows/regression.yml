@@ -15,6 +15,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  dependency-audit:
+    name: Auditoría de dependencias npm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        directory: ['.', backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm audit --audit-level=high
+        working-directory: ${{ matrix.directory }}
+
   checks:
     name: Regresión (${{ matrix.browser }})
     strategy:
@@ -65,9 +81,17 @@ jobs:
       - run: npm ci --prefix backend
       - run: npm ci --prefix frontend
       - run: npm run prisma:generate --prefix backend
-      - run: npm test --prefix backend
+      - name: Pruebas y cobertura del backend
+        working-directory: backend
+        run: |
+          set -o pipefail
+          mkdir -p ../ci-logs
+          node --test --experimental-test-coverage --test-coverage-include='src/**/*.js' | tee ../ci-logs/backend-coverage.txt
       - run: npm run test:unit
       - run: npm run test:api
+      - name: Generar LCOV para SonarQube
+        if: matrix.browser == 'chromium'
+        run: npm run coverage:sonar
       - run: npm run lint --prefix frontend
       - run: npm run build --prefix frontend
       - run: npm run prisma:deploy --prefix backend
@@ -81,14 +105,25 @@ jobs:
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused http://localhost:4000/health
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3000/ > /dev/null
           npm run test:e2e
+      - name: Comprobar la autorización de todas las rutas
+        if: matrix.browser == 'chromium'
+        env:
+          PORT: 4001
+          E2E_API_URL: http://localhost:4001/api
+        run: |
+          node backend/src/server.js > ci-logs/authorization-api.log 2>&1 &
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused http://localhost:4001/health
+          npx playwright test --config playwright.authorization.config.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: resultados-regresion-${{ matrix.browser }}
           path: |
             ci-logs/
+            coverage/
             test-results/
             playwright-report/
+            playwright-authorization-report/
             playwright-artifacts/
 
   deployment:
@@ -120,6 +155,18 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Construir y arrancar el stack de producción
         run: docker compose up --build --wait --wait-timeout 180
+      - name: Confirmar que solo el proxy publica puertos
+        run: |
+          for service in postgres backend frontend; do
+            container="$(docker compose ps --quiet "$service")"
+            test -n "$container"
+            bindings="$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$container")"
+            mode="$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$container")"
+            if [[ "$bindings" != 0 || "$mode" == host ]]; then
+              echo "::error::$service está expuesto directamente en el host"
+              exit 1
+            fi
+          done
       - name: Probar el acceso HTTPS a través del proxy
         run: |
           curl --insecure --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 2 --max-time 5 https://localhost/health

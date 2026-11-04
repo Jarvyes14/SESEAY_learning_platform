@@ -36,17 +36,24 @@ export default function Header() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const links = navigation.filter(([, , , ...keys]) => keys.some(key => can(user, key)));
 
   useEffect(() => setMenuOpen(false), [pathname]);
 
   async function handleLogout() {
-    await logout();
-    navigate("/login");
+    setLogoutError("");
+    try {
+      await logout();
+      await navigate("/login");
+    } catch (error) {
+      setLogoutError(error.message);
+    }
   }
 
   return (
     <header className="border-b border-border bg-surface">
+      {logoutError && <p role="alert" className="container-page py-2 text-sm text-error">{logoutError}</p>}
       <div className="container-page flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-0 py-2">
         <div className="min-w-0 flex-1"><Logo /></div>
         <button type="button" onClick={() => setMenuOpen((open) => !open)} className="grid size-11 shrink-0 place-items-center rounded-md border border-border text-primary xl:hidden" aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"} aria-expanded={menuOpen} aria-controls="main-navigation">

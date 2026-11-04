@@ -13,7 +13,7 @@ export default function BrandingEditor({ settings, onChange, onError, onBusyChan
   const [busy, setBusy] = useState(0);
   const [notice, setNotice] = useState("");
   useEffect(() => { onBusyChange(busy > 0); }, [busy, onBusyChange]);
-  useEffect(() => { installBrandFonts(brand); }, [brand.fonts.custom]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { void installBrandFonts(brand); }, [brand.fonts.custom]); // eslint-disable-line react-hooks/exhaustive-deps
   const patch = (values) => onChange(current => ({ ...current, branding: { ...normalizeBranding(current.branding), ...values } }));
   const nested = (section, key, value) => onChange(current => { const branding = normalizeBranding(current.branding); return { ...current, branding: { ...branding, [section]: { ...branding[section], [key]: value } } }; });
   const editList = (key, itemId, values) => onChange(current => { const b = normalizeBranding(current.branding); return { ...current, branding: { ...b, [key]: b[key].map(item => item.id === itemId ? { ...item, ...values } : item) } }; });

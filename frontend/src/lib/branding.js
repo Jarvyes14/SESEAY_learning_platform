@@ -54,7 +54,7 @@ export function seayPreset() {
   });
 }
 
-export function hexRgb(hex) { const value = /^#[a-f\d]{6}$/i.test(hex ?? "") ? hex.slice(1) : "000000"; return [0, 2, 4].map(i => parseInt(value.slice(i, i + 2), 16)); }
+export function hexRgb(hex) { const value = /^#[a-f\d]{6}$/i.test(hex ?? "") ? hex.slice(1) : "000000"; return [0, 2, 4].map(i => Number.parseInt(value.slice(i, i + 2), 16)); }
 export function fontFamily(role, branding) {
   const custom = branding.fonts.custom.find(font => font.id === role);
   return custom ? `"brand-font-${custom.id}", sans-serif` : `"${FONT_OPTIONS.includes(role) ? role : "Inter"}", ${["Georgia", "Source Serif 4"].includes(role) ? "serif" : "sans-serif"}`;

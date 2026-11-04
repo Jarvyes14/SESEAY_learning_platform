@@ -348,6 +348,7 @@ export default function UsersPage() {
           <label className="flex items-center gap-3 rounded-md border border-border p-4 md:col-span-2">
             <input
               type="checkbox"
+              aria-label="Cuenta activa"
               checked={editForm.isActive}
               disabled={editingUser.id === currentUser.id || !can(currentUser, "users.status")}
               onChange={(event) => setEditForm({ ...editForm, isActive: event.target.checked })}
@@ -371,7 +372,7 @@ export default function UsersPage() {
       {tab === "authorizations" && <section className="mt-8">
         <h2 className="text-xl font-bold">Correos autorizados ({authorizedEmails.length})</h2>
         {authorizedEmails.length ? (
-          <div className="table-scroll mt-4 rounded-lg border border-border bg-surface" tabIndex={0} role="region" aria-label="Tabla de cuentas y accesos">
+          <div className="table-scroll mt-4 rounded-lg border border-border bg-surface" role="region" aria-label="Tabla de cuentas y accesos">
             <table className="w-full text-left text-sm">
               <thead className="bg-surface-muted text-xs uppercase text-text-secondary">
                 <tr><th className="px-5 py-4">Correo</th><th className="px-5 py-4">Rol</th><th className="px-5 py-4">Organización</th><th className="px-5 py-4">Registro</th><th className="px-5 py-4">Acciones</th></tr>
@@ -430,7 +431,7 @@ export default function UsersPage() {
         <h2 className="text-xl font-bold">Personas usuarias ({users.length})</h2>
         <div className="mt-4 space-y-3 md:hidden">{users.map(target => <article className="panel p-4" key={target.id}><div className="flex items-start justify-between gap-3"><div><h3 className="font-bold">{target.firstName} {target.lastName}</h3><p className="break-all text-xs text-text-secondary">{target.email}</p></div><StatusBadge value={target.isActive ? "ACTIVE" : "ARCHIVED"} /></div><p className="mt-2 text-sm">{target.roleDisplayName ?? roleLabel(target.role)} · {target.organization?.name ?? "Sin organización"}</p><div className="mt-3 flex flex-wrap gap-2"><button className="btn-secondary" disabled={!["users.edit", "users.assign_roles", "users.status", "users.reset_password"].some(key => can(currentUser, key))} onClick={() => beginEdit(target)}>Editar</button>{can(currentUser, "users.status") && target.id !== currentUser.id && <button className="btn-secondary" disabled={submitting !== ""} onClick={() => toggleUser(target)}>{target.isActive ? "Desactivar" : "Activar"}</button>}{can(currentUser, "users.delete") && target.id !== currentUser.id && <button className="btn-secondary text-error" disabled={submitting !== ""} onClick={() => deleteUser(target)}>Eliminar</button>}</div></article>)}</div>
         {loading ? null : users.length ? (
-          <div className="table-scroll hidden md:block mt-4 rounded-lg border border-border bg-surface" tabIndex={0} role="region" aria-label="Tabla de cuentas y accesos">
+          <div className="table-scroll hidden md:block mt-4 rounded-lg border border-border bg-surface" role="region" aria-label="Tabla de cuentas y accesos">
             <table className="w-full text-left text-sm">
               <thead className="bg-surface-muted text-xs uppercase text-text-secondary">
                 <tr><th className="px-5 py-4">Persona</th><th className="px-5 py-4">Rol</th><th className="px-5 py-4">Organización</th><th className="px-5 py-4">Estado</th><th className="px-5 py-4">Último acceso</th><th className="px-5 py-4">Acciones</th></tr>

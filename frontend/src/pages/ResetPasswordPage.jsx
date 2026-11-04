@@ -26,7 +26,7 @@ export default function ResetPasswordPage() {
     setSubmitting(true);
     try {
       await api("/auth/reset-password", { method: "POST", body: JSON.stringify({ token, password }) });
-      navigate("/login", { replace: true, state: { passwordReset: true } });
+      await navigate("/login", { replace: true, state: { passwordReset: true } });
     } catch (requestError) {
       setError(requestError.details?.join(". ") || requestError.message);
     } finally {

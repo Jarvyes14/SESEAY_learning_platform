@@ -111,7 +111,7 @@ export default function RolesPage() {
     {editing && <div ref={dialogRef} className="fixed inset-0 z-50 grid place-items-center overflow-hidden bg-overlay/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="role-editor-title">
       <form onSubmit={save} className="flex max-h-[calc(100dvh-1.5rem)] min-h-0 w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-surface shadow-panel sm:max-h-[calc(100dvh-3rem)]">
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border bg-surface p-5"><div><h2 id="role-editor-title" className="text-2xl font-bold">{editing.id ? editing.displayName : "Crear rol personalizado"}</h2></div><button type="button" className="btn-secondary p-2" disabled={busy} onClick={closeEditor} aria-label="Cerrar editor de rol"><X size={20} /></button></div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" tabIndex={0} role="region" aria-label="Configuración y permisos del rol">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" role="region" aria-label="Configuración y permisos del rol">
         {error && <p role="alert" className="mx-5 mt-4 text-sm text-error">{error}</p>}
         <fieldset  className="min-w-0 space-y-3 p-4">
           <div className="grid gap-4 md:grid-cols-2">

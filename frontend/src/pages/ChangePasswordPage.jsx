@@ -27,7 +27,7 @@ export default function ChangePasswordPage() {
     setSubmitting(true);
     try {
       const updated = await changePassword({ currentPassword, newPassword });
-      navigate(homeForUser(updated), { replace: true });
+      await navigate(homeForUser(updated), { replace: true });
     } catch (requestError) {
       setError(requestError.details?.join(". ") || requestError.message);
     } finally {

@@ -47,7 +47,7 @@ export default function RegisterPage() {
           password: form.password
         })
       });
-      navigate("/login", { replace: true, state: { accountCreated: true } });
+      await navigate("/login", { replace: true, state: { accountCreated: true } });
     } catch (requestError) {
       setError(
         requestError.details?.length

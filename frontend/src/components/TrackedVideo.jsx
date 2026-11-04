@@ -31,7 +31,7 @@ export default function TrackedVideo({ activityId, moduleId, content, minimumWat
         const result = await api(`/progress/activities/${activityId}/playback`, { method: "POST", body: JSON.stringify({ moduleId, position: player.getCurrentTime(), playing: !document.hidden && player.getPlayerState() === 1 }) });
         if (!disposed) { setWatched(result.data.watchedSeconds); callback.current?.(result.data.watchedSeconds); setError(""); }
       } catch (failure) { if (!disposed) setError(failure.message); }
-      finally { pending = false; if (queued && !disposed) { queued = false; checkpoint(); } }
+      finally { pending = false; if (queued && !disposed) { queued = false; void checkpoint(); } }
     }
     loadYouTube().then(YT => {
       if (disposed) return;
@@ -40,7 +40,7 @@ export default function TrackedVideo({ activityId, moduleId, content, minimumWat
       const target = document.createElement("div");
       host.current.replaceChildren(target);
       player = new YT.Player(target, { videoId, width: "100%", height: "100%", playerVars: { playsinline: 1, origin: window.location.origin }, events: {
-        onReady: () => { checkpoint(); timer = window.setInterval(checkpoint, 5000); },
+        onReady: () => { void checkpoint(); timer = window.setInterval(checkpoint, 5000); },
         onStateChange: checkpoint,
         onError: () => { if (!disposed) setError("El video no está disponible. Comunícalo a la administración del curso."); }
       } });

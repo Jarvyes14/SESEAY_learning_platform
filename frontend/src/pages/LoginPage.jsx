@@ -21,7 +21,7 @@ export default function LoginPage() {
     setError("");
     try {
       const user = await login({ email, password });
-      navigate(homeForUser(user), { replace: true });
+      await navigate(homeForUser(user), { replace: true });
     } catch (requestError) {
       setError(requestError.message);
     } finally {

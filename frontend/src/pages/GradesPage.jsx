@@ -155,7 +155,7 @@ export default function GradesPage() {
 
 function CourseTable({ groups, expanded, setExpanded }) {
   if (!groups.length) return <div className="mt-5"><EmptyState title="No se encontraron cursos" description="Modifica los filtros o espera a que existan inscripciones." /></div>;
-  return <div className="table-scroll mt-5 rounded-lg border border-border bg-surface" tabIndex={0} role="region" aria-label="Tabla de calificaciones"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-surface-muted text-xs uppercase text-text-secondary"><tr><th className="px-5 py-4">Curso</th><th className="px-5 py-4">Participantes</th><th className="px-5 py-4">Promedio</th><th className="px-5 py-4">Completaron</th><th className="w-14 px-5 py-4" /></tr></thead><tbody className="divide-y divide-border">{groups.map((group) => {
+  return <div className="table-scroll mt-5 rounded-lg border border-border bg-surface" role="region" aria-label="Tabla de calificaciones"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-surface-muted text-xs uppercase text-text-secondary"><tr><th className="px-5 py-4">Curso</th><th className="px-5 py-4">Participantes</th><th className="px-5 py-4">Promedio</th><th className="px-5 py-4">Completaron</th><th className="w-14 px-5 py-4" /></tr></thead><tbody className="divide-y divide-border">{groups.map((group) => {
     const isOpen = expanded === group.course.id;
     const grades = group.enrollments.map(enrollmentGrade);
     const completed = group.enrollments.filter((item) => item.courseProgress?.completedAt).length;
@@ -165,7 +165,7 @@ function CourseTable({ groups, expanded, setExpanded }) {
 
 function StudentTable({ groups, expanded, setExpanded }) {
   if (!groups.length) return <div className="mt-5"><EmptyState title="No se encontraron participantes" description="Modifica los filtros o espera a que existan inscripciones." /></div>;
-  return <div className="table-scroll mt-5 rounded-lg border border-border bg-surface" tabIndex={0} role="region" aria-label="Tabla de calificaciones"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-surface-muted text-xs uppercase text-text-secondary"><tr><th className="px-5 py-4">Participante</th><th className="px-5 py-4">Cursos</th><th className="px-5 py-4">Promedio</th><th className="px-5 py-4">Completados</th><th className="w-14 px-5 py-4" /></tr></thead><tbody className="divide-y divide-border">{groups.map((group) => {
+  return <div className="table-scroll mt-5 rounded-lg border border-border bg-surface" role="region" aria-label="Tabla de calificaciones"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-surface-muted text-xs uppercase text-text-secondary"><tr><th className="px-5 py-4">Participante</th><th className="px-5 py-4">Cursos</th><th className="px-5 py-4">Promedio</th><th className="px-5 py-4">Completados</th><th className="w-14 px-5 py-4" /></tr></thead><tbody className="divide-y divide-border">{groups.map((group) => {
     const isOpen = expanded === group.student.id;
     const grades = group.enrollments.map(enrollmentGrade);
     const completed = group.enrollments.filter((item) => item.courseProgress?.completedAt).length;
