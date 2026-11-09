@@ -1,4 +1,5 @@
 import Pagination from "../components/Pagination.jsx";
+import FilterBar from "../components/FilterBar.jsx";
 import useUnsavedChanges from "../hooks/useUnsavedChanges.js";
 import { can } from "../lib/permissions.js";
 import { Building2, ChevronDown, ChevronUp, Clock3, MailCheck, Pencil, Plus, Power, Trash2, X } from "lucide-react";
@@ -33,12 +34,34 @@ function userToForm(user) {
   };
 }
 
+function slugFromName(value) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 100)
+    .replace(/-+$/g, "");
+}
+
+function organizationErrorMessage(requestError) {
+  const fieldErrors = requestError.details?.fieldErrors;
+  if (!fieldErrors) return requestError.message;
+  const readable = Object.entries(fieldErrors)
+    .flatMap(([field, messages]) => messages.map((message) => `${field}: ${message}`))
+    .join(" · ");
+  return readable ? `${requestError.message}: ${readable}` : requestError.message;
+}
+
 export default function UsersPage() {
   const { user: currentUser } = useAuth();
   const [tab, setTab] = useState("users");
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
+  const [authorizationSearch, setAuthorizationSearch] = useState("");
+  const [authorizationFilter, setAuthorizationFilter] = useState("");
   const [meta, setMeta] = useState({ page: 1, limit: 20, total: 0 });
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState([]);
@@ -47,6 +70,7 @@ export default function UsersPage() {
   const [organizations, setOrganizations] = useState([]);
   const [form, setForm] = useState(initialAuthorization);
   const [organizationForm, setOrganizationForm] = useState({ name: "", institutionName: "", slug: "" });
+  const [organizationSlugEdited, setOrganizationSlugEdited] = useState(false);
   const [showAuthorizationForm, setShowAuthorizationForm] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [editForm, setEditForm] = useState(null);
@@ -55,6 +79,22 @@ export default function UsersPage() {
   const [submitting, setSubmitting] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  const normalizedAuthorizationSearch = authorizationSearch.trim().toLocaleLowerCase("es-MX");
+  const filteredAuthorizedEmails = authorizedEmails.filter((entry) => {
+    const matchesSearch = !normalizedAuthorizationSearch || entry.email.toLocaleLowerCase("es-MX").includes(normalizedAuthorizationSearch);
+    const matchesFilter = !authorizationFilter
+      || (authorizationFilter === "status:pending" && !entry.registeredAt)
+      || (authorizationFilter === "status:registered" && Boolean(entry.registeredAt))
+      || (authorizationFilter.startsWith("organization:") && entry.organization?.id === authorizationFilter.slice("organization:".length));
+    return matchesSearch && matchesFilter;
+  });
+  const hasAuthorizationFilters = Boolean(normalizedAuthorizationSearch || authorizationFilter);
+  const authorizationFilterOptions = [
+    { value: "status:pending", label: "Pendiente", group: "Estado" },
+    { value: "status:registered", label: "Cuenta creada", group: "Estado" },
+    ...organizations.map((organization) => ({ value: `organization:${organization.id}`, label: organization.name, group: "Organización" }))
+  ];
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -124,10 +164,11 @@ export default function UsersPage() {
       });
       setMessage("La organización se creó correctamente.");
       setOrganizationForm({ name: "", institutionName: "", slug: "" });
+      setOrganizationSlugEdited(false);
       setShowOrganizationForm(false);
       await load();
     } catch (requestError) {
-      setError(requestError.message);
+      setError(organizationErrorMessage(requestError));
     } finally {
       setSubmitting("");
     }
@@ -252,13 +293,24 @@ export default function UsersPage() {
       {error && <p className="mt-5 rounded-md border border-error bg-error/10 p-4 text-sm text-error">{error}</p>}
 
       <div className="mt-5 grid grid-cols-3 gap-2 border-b border-border pb-3" role="tablist" aria-label="Administración de usuarios">{[["users", "Usuarios"], ["authorizations", "Registros autorizados"], ["organizations", "Organizaciones"]].map(([key, label]) => <button type="button" key={key} role="tab" aria-selected={tab === key} className={`${tab === key ? "btn-primary" : "btn-secondary"} px-2 py-2 text-xs sm:text-sm`} onClick={() => setTab(key)}>{label}</button>)}</div>
-      {tab === "users" && <div className="mt-4 grid gap-3 sm:grid-cols-2"><input className="input-field" type="search" aria-label="Buscar usuarios" placeholder="Buscar por nombre o correo" value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} /><select className="input-field" aria-label="Filtrar por rol" value={roleFilter} onChange={event => { setRoleFilter(event.target.value); setPage(1); }}><option value="">Todos los roles</option>{roles.map(role => <option value={role.name} key={role.id}>{role.displayName}</option>)}</select></div>}
+      {tab === "users" && <FilterBar
+        searchLabel="Buscar personas"
+        searchPlaceholder="Nombre o correo electrónico"
+        searchValue={search}
+        onSearchChange={(value) => { setSearch(value); setPage(1); }}
+        filterLabel="Rol"
+        allLabel="Todos los roles"
+        filterValue={roleFilter}
+        onFilterChange={(value) => { setRoleFilter(value); setPage(1); }}
+        filterOptions={roles.map((role) => ({ value: role.name, label: role.displayName }))}
+        onClear={() => { setSearch(""); setRoleFilter(""); setPage(1); }}
+      />}
       {loading && <p role="status" className="mt-4 text-sm text-text-secondary">Cargando usuarios...</p>}
       {tab === "organizations" && showOrganizationForm && (
         <form onSubmit={createOrganization} className="panel mt-6 grid gap-4 p-6 md:grid-cols-3">
-          <FormField label="Nombre de la organización" value={organizationForm.name} onChange={(value) => setOrganizationForm({ ...organizationForm, name: value })} />
+          <FormField label="Nombre de la organización" value={organizationForm.name} onChange={(value) => setOrganizationForm({ ...organizationForm, name: value, ...(!organizationSlugEdited ? { slug: slugFromName(value) } : {}) })} />
           <FormField label="Nombre institucional en certificados" value={organizationForm.institutionName} onChange={(value) => setOrganizationForm({ ...organizationForm, institutionName: value })} />
-          <FormField label="Identificador de URL" value={organizationForm.slug} onChange={(value) => setOrganizationForm({ ...organizationForm, slug: value })} />
+          <FormField label="Clave interna de la organización" value={organizationForm.slug} onChange={(value) => { setOrganizationSlugEdited(true); setOrganizationForm({ ...organizationForm, slug: value }); }} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" title="Usa letras minúsculas sin acentos, números y guiones; por ejemplo: seay. No es un dominio ni una dirección web." />
           <button className="btn-primary md:col-span-3" type="submit" disabled={submitting !== ""}>
             <Plus size={16} /> {submitting === "organization" ? "Creando…" : "Crear organización"}
           </button>
@@ -370,15 +422,27 @@ export default function UsersPage() {
       )}
 
       {tab === "authorizations" && <section className="mt-8">
-        <h2 className="text-xl font-bold">Correos autorizados ({authorizedEmails.length})</h2>
-        {authorizedEmails.length ? (
+        <h2 className="text-xl font-bold">Correos autorizados ({filteredAuthorizedEmails.length}{hasAuthorizationFilters ? ` de ${authorizedEmails.length}` : ""})</h2>
+        <FilterBar
+          searchLabel="Buscar por correo"
+          searchPlaceholder="nombre@ejemplo.com"
+          searchValue={authorizationSearch}
+          onSearchChange={setAuthorizationSearch}
+          filterLabel="Estado u organización"
+          allLabel="Todos"
+          filterValue={authorizationFilter}
+          onFilterChange={setAuthorizationFilter}
+          filterOptions={authorizationFilterOptions}
+          onClear={() => { setAuthorizationSearch(""); setAuthorizationFilter(""); }}
+        />
+        {filteredAuthorizedEmails.length ? (
           <div className="table-scroll mt-4 rounded-lg border border-border bg-surface" role="region" aria-label="Tabla de cuentas y accesos">
             <table className="w-full text-left text-sm">
               <thead className="bg-surface-muted text-xs uppercase text-text-secondary">
                 <tr><th className="px-5 py-4">Correo</th><th className="px-5 py-4">Rol</th><th className="px-5 py-4">Organización</th><th className="px-5 py-4">Registro</th><th className="px-5 py-4">Acciones</th></tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {authorizedEmails.map((entry) => (
+                {filteredAuthorizedEmails.map((entry) => (
                   <tr key={entry.id}>
                     <td className="px-5 py-4 font-semibold">{entry.email}</td>
                     <td className="px-5 py-4">{entry.roleDisplayName ?? roleLabel(entry.role)}</td>
@@ -405,7 +469,7 @@ export default function UsersPage() {
             </table>
           </div>
         ) : (
-          <div className="mt-4"><EmptyState title="No hay correos autorizados" description="Autoriza un correo para que su propietario pueda crear una cuenta." /></div>
+          <div className="mt-4"><EmptyState title={authorizedEmails.length ? "No hay resultados" : "No hay correos autorizados"} description={authorizedEmails.length ? "No hay registros que coincidan con los filtros seleccionados." : "Autoriza un correo para que su propietario pueda crear una cuenta."} /></div>
         )}
       </section>}
 

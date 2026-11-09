@@ -44,7 +44,8 @@ it("distingue desconexiones y respuestas exitosas sin contenido", async () => {
 });
 
 it("dirige a cada usuario a una pantalla que su rol permite abrir", () => {
-  expect(homeForUser({ role: "platform_admin" })).toBe("/admin");
+  expect(homeForUser({ role: "platform_admin" })).toBe("/instructor");
+  expect(homeForUser({ role: "student", permissions: ["learning.view"] })).toBe("/learning");
   expect(homeForUser({ role: "custom", permissions: ["grades.view"] })).toBe("/grades");
   expect(homeForUser(null)).toBe("/account");
   expect(can({ role: "custom", permissions: ["learning.view"] }, "settings.edit")).toBe(false);

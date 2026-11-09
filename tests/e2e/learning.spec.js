@@ -35,7 +35,7 @@ test("un participante autorizado se inscribe, entrega, aprueba y verifica su cer
     const course = await call(admin, "POST", "/courses", 201, {
       title: "Curso E2E " + suffix,
       description: "Curso para comprobar el ciclo académico",
-      category: "Pruebas", difficulty: "BEGINNER", durationMinutes: 5, passingGrade: 70,
+      category: "Pruebas " + suffix, difficulty: "BEGINNER", durationMinutes: 5, passingGrade: 70,
       accessType: "USERS", accessUserIds: [user.id], certificateTemplateId: template.id,
       organizationId: organization.id
     });
@@ -65,6 +65,13 @@ test("un participante autorizado se inscribe, entrega, aprueba y verifica su cer
     await call(outsider, "POST", "/auth/login", 200, { email: outsiderEmail, password });
     const outsiderCatalog = await call(outsider, "GET", "/courses/catalog", 200);
     expect(outsiderCatalog.map(item => item.id)).not.toContain(course.id);
+    for (const term of [course.title, course.category]) {
+      const searchPath = "/courses/catalog?search=" + encodeURIComponent(term);
+      const authorizedMatches = await call(student, "GET", searchPath, 200);
+      expect(authorizedMatches.map(item => item.id)).toEqual([course.id]);
+      const unauthorizedMatches = await call(outsider, "GET", searchPath, 200);
+      expect(unauthorizedMatches).toEqual([]);
+    }
     await call(outsider, "POST", claim, 403);
     const reviewerRole = await call(admin, "POST", "/roles", 201, {
       displayName: "Revisor externo " + suffix,

@@ -2,8 +2,9 @@ import useDialog from "../hooks/useDialog.js";
 import useUnsavedChanges from "../hooks/useUnsavedChanges.js";
 import { can } from "../lib/permissions.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import { FileImage, Move, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { FileImage, Move, Pencil, Plus, QrCode, Save, Trash2, X } from "lucide-react";
 import { useRef, useState } from "react";
+import CertificateQrOverlay from "./CertificateQrOverlay.jsx";
 import EmptyState from "./EmptyState.jsx";
 import { api, assetUrl } from "../lib/api.js";
 import { certificateCanvasStyle, certificateNameStyle } from "../lib/certificate-preview.js";
@@ -16,8 +17,13 @@ const EMPTY_TEMPLATE = {
   nameWidth: 60,
   fontSize: 42,
   textColor: "#1F2937",
-  fontFamily: "serif"
+  fontFamily: "serif",
+  qrPlacement: null,
+  qrWhiteBackground: false,
+  pngWhiteBackground: false
 };
+
+const DEFAULT_QR_PLACEMENT = { x: 96, y: 94, size: 20 };
 
 export default function CertificateTemplateDesigner({ templates, setTemplates, setError, setSuccess }) {
   const { user } = useAuth();
@@ -103,6 +109,7 @@ function TemplateEditor({ initialValue, onClose, onSave, onError }) {
   const [form, setForm] = useState(initialValue);
   const [saving, setSaving] = useState(false);
   const previewRef = useRef(null);
+  const qrDrag = useRef(null);
   const dirty = JSON.stringify(form) !== JSON.stringify(initialValue);
   const confirmDiscard = useUnsavedChanges(dirty);
   const close = () => { if (!saving && confirmDiscard()) onClose(); };
@@ -114,6 +121,40 @@ function TemplateEditor({ initialValue, onClose, onSave, onError }) {
     const nameX = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
     const nameY = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
     setForm((current) => ({ ...current, nameX: Number(nameX.toFixed(1)), nameY: Number(nameY.toFixed(1)) }));
+  }
+
+  function updateQrPlacement(changes) {
+    setForm((current) => ({
+      ...current,
+      qrPlacement: { ...current.qrPlacement, ...changes }
+    }));
+  }
+
+  function startQrDrag(event) {
+    event.stopPropagation();
+    const { width, height } = previewRef.current.getBoundingClientRect();
+    const { x, y, size } = form.qrPlacement;
+    const qrSize = Math.min(width, height) * size / 100;
+    qrDrag.current = {
+      x,
+      y,
+      startX: event.clientX,
+      startY: event.clientY,
+      availableWidth: width - qrSize,
+      availableHeight: height - qrSize
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveQr(event) {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId) || !qrDrag.current) return;
+    const drag = qrDrag.current;
+    const x = drag.x + (event.clientX - drag.startX) * 100 / drag.availableWidth;
+    const y = drag.y + (event.clientY - drag.startY) * 100 / drag.availableHeight;
+    updateQrPlacement({
+      x: Math.round(Math.max(0, Math.min(100, x))),
+      y: Math.round(Math.max(0, Math.min(100, y)))
+    });
   }
 
   function loadImage(event) {
@@ -153,7 +194,10 @@ function TemplateEditor({ initialValue, onClose, onSave, onError }) {
       nameWidth: Number(form.nameWidth),
       fontSize: Number(form.fontSize),
       textColor: form.textColor,
-      fontFamily: form.fontFamily
+      fontFamily: form.fontFamily,
+      qrPlacement: form.qrPlacement ?? null,
+      qrWhiteBackground: Boolean(form.qrWhiteBackground),
+      pngWhiteBackground: Boolean(form.pngWhiteBackground)
     });
     setSaving(false);
   }
@@ -180,6 +224,15 @@ function TemplateEditor({ initialValue, onClose, onSave, onError }) {
                   <Move size={18} className="absolute -right-3 -top-3 rounded-full bg-primary p-0.5 text-inverse" />
                   NOMBRE DE LA PERSONA
                 </div>
+                {form.qrPlacement && (
+                  <TemplateQrMarker
+                    placement={form.qrPlacement}
+                    whiteBackground={form.qrWhiteBackground}
+                    className="pointer-events-auto cursor-move touch-none"
+                    onPointerDown={startQrDrag}
+                    onPointerMove={moveQr}
+                  />
+                )}
               </div>
             ) : (
               <label className="mx-auto grid min-h-40 aspect-[1.414/1] max-w-4xl p-3 cursor-pointer place-items-center rounded-lg border-2 border-dashed border-border bg-surface text-center hover:border-primary">
@@ -187,7 +240,7 @@ function TemplateEditor({ initialValue, onClose, onSave, onError }) {
                 <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp" onChange={loadImage} aria-label="Imagen del certificado" />
               </label>
             )}
-            {form.backgroundImage && <p className="mt-4 text-center text-xs text-text-secondary">Arrastra el área punteada o haz clic en cualquier punto para colocar el nombre.</p>}
+            {form.backgroundImage && <p className="mt-4 text-center text-xs text-text-secondary">Arrastra el área del nombre{form.qrPlacement ? " o el recuadro del QR" : ""} para cambiar su posición.</p>}
           </div>
 
           <aside className="min-w-0 space-y-5 border-t border-border p-4 sm:p-6 lg:border-l lg:border-t-0">
@@ -201,6 +254,45 @@ function TemplateEditor({ initialValue, onClose, onSave, onError }) {
               <Field label="Color"><input className="h-11 w-full cursor-pointer rounded-md border border-border bg-surface p-1" type="color" value={form.textColor} onChange={(event) => setForm({ ...form, textColor: event.target.value.toUpperCase() })} /></Field>
               <Field label="Tipografía"><select className="input-field" value={form.fontFamily} onChange={(event) => setForm({ ...form, fontFamily: event.target.value })}><option value="serif">Serif</option><option value="sans-serif">Sans serif</option><option value="cursive">Manuscrita</option></select></Field>
             </div>
+            <fieldset className="space-y-3 border-t border-border pt-4">
+              <label className="flex items-center gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  className="accent-primary"
+                  checked={Boolean(form.qrPlacement)}
+                  onChange={(event) => setForm({ ...form, qrPlacement: event.target.checked ? DEFAULT_QR_PLACEMENT : null })}
+                />
+                Colocar el QR sobre la plantilla
+              </label>
+              {form.qrPlacement ? (
+                <>
+                  <Range label={`Posición horizontal del QR: ${form.qrPlacement.x}%`} min="0" max="100" step="1" value={form.qrPlacement.x} onChange={(x) => updateQrPlacement({ x })} />
+                  <Range label={`Posición vertical del QR: ${form.qrPlacement.y}%`} min="0" max="100" step="1" value={form.qrPlacement.y} onChange={(y) => updateQrPlacement({ y })} />
+                  <Range label={`Tamaño del QR: ${form.qrPlacement.size}%`} min="12" max="35" step="1" value={form.qrPlacement.size} onChange={(size) => updateQrPlacement({ size })} />
+                </>
+              ) : <p className="text-xs text-text-secondary">El QR aparecerá debajo del certificado.</p>}
+            </fieldset>
+            <fieldset className="space-y-3 border-t border-border pt-4">
+              <legend className="text-sm font-bold">Fondos blancos</legend>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="accent-primary"
+                  checked={Boolean(form.qrWhiteBackground)}
+                  onChange={(event) => setForm({ ...form, qrWhiteBackground: event.target.checked })}
+                />
+                Fondo blanco del QR
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="accent-primary"
+                  checked={Boolean(form.pngWhiteBackground)}
+                  onChange={(event) => setForm({ ...form, pngWhiteBackground: event.target.checked })}
+                />
+                Fondo blanco del PNG completo
+              </label>
+            </fieldset>
           </aside>
         </div>
 
@@ -218,7 +310,22 @@ function CertificatePreview({ template }) {
     <div className="relative overflow-hidden bg-white" style={certificateCanvasStyle}>
       <img loading="lazy" decoding="async" src={assetUrl(template.backgroundImage)} alt={`Plantilla ${template.name}`} className="block h-auto w-full" />
       <span className="absolute flex items-center justify-center text-center font-bold leading-tight" style={certificateNameStyle(template)}>NOMBRE DE LA PERSONA</span>
+      {template.qrPlacement && <TemplateQrMarker placement={template.qrPlacement} whiteBackground={template.qrWhiteBackground} />}
     </div>
+  );
+}
+
+function TemplateQrMarker({ placement, whiteBackground, className, ...interaction }) {
+  return (
+    <CertificateQrOverlay placement={placement} className={className} {...interaction}>
+      <div
+        className={`grid h-full w-full place-items-center border-2 border-dashed border-primary text-black ${whiteBackground ? "bg-white" : ""}`}
+        role="img"
+        aria-label="Espacio reservado para el QR"
+      >
+        <QrCode className="h-3/4 w-3/4" aria-hidden="true" />
+      </div>
+    </CertificateQrOverlay>
   );
 }
 

@@ -5,8 +5,9 @@ import { homeForUser } from "./lib/permissions.js";
 import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
-const AdminDashboardPage = lazy(() => import("./pages/AdminDashboardPage.jsx"));
+const AccountPage = lazy(() => import("./pages/AccountPage.jsx"));
 const CertificatesPage = lazy(() => import("./pages/CertificatesPage.jsx"));
+const PublicCertificatePage = lazy(() => import("./pages/PublicCertificatePage.jsx"));
 const CourseBuilderPage = lazy(() => import("./pages/CourseBuilderPage.jsx"));
 const CoursePlayerPage = lazy(() => import("./pages/CoursePlayerPage.jsx"));
 const GradesPage = lazy(() => import("./pages/GradesPage.jsx"));
@@ -23,7 +24,6 @@ const StudentDashboardPage = lazy(() => import("./pages/StudentDashboardPage.jsx
 const UsersPage = lazy(() => import("./pages/UsersPage.jsx"));
 
 function Home() { const { user } = useAuth(); return <Navigate to={homeForUser(user)} replace />; }
-function Account() { return <div className="container-page py-10"><h1 className="text-2xl font-bold">Mi cuenta</h1><p className="mt-4 text-text-secondary">Tu cuenta está activa. Las funciones disponibles dependen de los permisos de tu rol.</p><a className="btn-secondary mt-5" href="/change-password">Cambiar contraseña</a></div>; }
 export default function App() {
   return (
     <Suspense fallback={<div className="container-page py-10" role="status">Cargando pantalla...</div>}><Routes>
@@ -31,11 +31,12 @@ export default function App() {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/certificados/:certificateId" element={<PublicCertificatePage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route index element={<Home />} />
-          <Route path="account" element={<Account />} />
-          <Route element={<ProtectedRoute permissions={["reports.view"]} />}><Route path="admin" element={<AdminDashboardPage />} /></Route>
+          <Route path="account" element={<AccountPage />} />
+          <Route path="admin" element={<Home />} />
           <Route element={<ProtectedRoute permissions={["users.view"]} />}><Route path="admin/users" element={<UsersPage />} /></Route>
           <Route element={<ProtectedRoute permissions={["roles.view"]} />}><Route path="admin/roles" element={<RolesPage />} /></Route>
           <Route element={<ProtectedRoute permissions={["settings.view"]} />}><Route path="admin/settings" element={<SettingsPage />} /></Route>

@@ -1,7 +1,8 @@
 import { can } from "../lib/permissions.js";
-import { BookOpen, CheckCircle2, ChevronDown, GraduationCap, Search, Users } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronDown, GraduationCap, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import EmptyState from "../components/EmptyState.jsx";
+import FilterBar from "../components/FilterBar.jsx";
 import PageHeading from "../components/PageHeading.jsx";
 import ProgressBar from "../components/ProgressBar.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
@@ -76,6 +77,21 @@ export default function GradesPage() {
     return [...groups.values()].sort((a, b) => studentName(a.student).localeCompare(studentName(b.student), "es"));
   }, [enrollments]);
 
+  const studentFilterOptions = useMemo(() => {
+    const roles = new Map();
+    const organizations = new Map();
+    for (const group of students) {
+      const role = group.student.role;
+      const organization = group.student.organization;
+      if (role) roles.set(role.name, { value: `role:${role.name}`, label: role.displayName ?? role.name, group: "Rol" });
+      if (organization) organizations.set(organization.id, { value: `organization:${organization.id}`, label: organization.name, group: "Organización" });
+    }
+    return [
+      ...[...roles.values()].sort((a, b) => a.label.localeCompare(b.label, "es")),
+      ...[...organizations.values()].sort((a, b) => a.label.localeCompare(b.label, "es"))
+    ];
+  }, [students]);
+
   const visibleCourses = courses.filter((group) => {
     const matchesSelection = !courseFilter || group.course.id === courseFilter;
     const term = search.trim().toLocaleLowerCase("es");
@@ -84,7 +100,9 @@ export default function GradesPage() {
   });
 
   const visibleStudents = students.filter((group) => {
-    const matchesSelection = !studentFilter || group.student.id === studentFilter;
+    const matchesSelection = !studentFilter
+      || (studentFilter.startsWith("role:") && group.student.role?.name === studentFilter.slice("role:".length))
+      || (studentFilter.startsWith("organization:") && group.student.organization?.id === studentFilter.slice("organization:".length));
     const term = search.trim().toLocaleLowerCase("es");
     const matchesSearch = !term || `${studentName(group.student)} ${group.student.email}`.toLocaleLowerCase("es").includes(term) || group.enrollments.some((item) => item.course.title.toLocaleLowerCase("es").includes(term));
     return matchesSelection && matchesSearch;
@@ -128,13 +146,31 @@ export default function GradesPage() {
           )}
         </div>
 
-        <div className="panel mt-5 grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_minmax(220px,320px)]">
-          <label className="relative block"><span className="sr-only">Buscar</span><Search size={17} className="pointer-events-none absolute left-3 top-3.5 text-text-secondary" /><input className="input-field pl-10" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={view === "course" ? "Buscar curso o participante…" : "Buscar participante o curso…"} /></label>
-          {view === "course" ? (
-            <label><span className="sr-only">Filtrar por curso</span><select className="input-field" value={courseFilter} onChange={(event) => { setCourseFilter(event.target.value); setExpanded(""); }}><option value="">Todos los cursos</option>{courses.map((group) => <option key={group.course.id} value={group.course.id}>{group.course.title}</option>)}</select></label>
-          ) : (
-            <label><span className="sr-only">Filtrar por participante</span><select className="input-field" value={studentFilter} onChange={(event) => { setStudentFilter(event.target.value); setExpanded(""); }}><option value="">Todos los participantes</option>{students.map((group) => <option key={group.student.id} value={group.student.id}>{studentName(group.student)}</option>)}</select></label>
-          )}
+        <div className="panel mt-5 p-4">
+          <FilterBar
+            className="!mt-0"
+            searchLabel={view === "student" ? "Buscar participante o curso" : "Buscar curso o participante"}
+            searchPlaceholder={view === "student" ? "Nombre, correo o curso" : "Curso o participante"}
+            searchValue={search}
+            onSearchChange={setSearch}
+            filterLabel={view === "student" ? "Roles y organizaciones" : "Filtrar por curso"}
+            allLabel={view === "student" ? "Todos los roles y organizaciones" : "Todos los cursos"}
+            filterValue={view === "student" ? studentFilter : courseFilter}
+            onFilterChange={(value) => {
+              if (view === "student") setStudentFilter(value);
+              else setCourseFilter(value);
+              setExpanded("");
+            }}
+            filterOptions={view === "student"
+              ? studentFilterOptions
+              : courses.map((group) => ({ value: group.course.id, label: group.course.title }))}
+            onClear={() => {
+              setSearch("");
+              if (view === "student") setStudentFilter("");
+              else setCourseFilter("");
+              setExpanded("");
+            }}
+          />
         </div>
 
         {view === "course" ? <CourseTable groups={visibleCourses} expanded={expanded} setExpanded={setExpanded} /> : <StudentTable groups={visibleStudents} expanded={expanded} setExpanded={setExpanded} />}

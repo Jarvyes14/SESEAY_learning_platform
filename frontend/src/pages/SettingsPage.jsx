@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { MailCheck, Save, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import PageHeading from "../components/PageHeading.jsx";
+import SettingsSection from "../components/SettingsSection.jsx";
 import BrandingEditor from "../components/BrandingEditor.jsx";
 import { normalizeBranding } from "../lib/branding.js";
 import { api } from "../lib/api.js";
@@ -115,18 +116,6 @@ export default function SettingsPage() {
         <div className="sticky bottom-0 z-20 -mx-1 flex items-center justify-between gap-3 border-t border-border bg-surface/95 p-3 backdrop-blur sm:p-4"><span className="text-xs text-text-secondary">{dirty ? "Cambios sin guardar" : "Configuración guardada"}</span><button type="submit" className="btn-primary w-full sm:w-auto" disabled={saving || brandUploading || !dirty}><Save size={16} /> {saving ? "Guardando…" : "Guardar configuración"}</button></div>
       </fieldset></form>
     </div>
-  );
-}
-
-function SettingsSection({ icon: Icon, title, description, children }) {
-  return (
-    <section className="panel p-6">
-      <div className="flex items-start gap-4">
-        <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Icon size={22} /></span>
-        <div><h2 className="text-lg font-bold">{title}</h2><p className="mt-1 text-sm text-text-secondary">{description}</p></div>
-      </div>
-      <div className="mt-6 grid gap-4 md:grid-cols-2">{children}</div>
-    </section>
   );
 }
 

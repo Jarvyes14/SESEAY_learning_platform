@@ -161,7 +161,7 @@ router.get(
     const { page, limit, search } = req.validatedQuery;
     const where = {
       status: "PUBLISHED",
-      ...courseAudienceWhere(req.user),
+      AND: [courseAudienceWhere(req.user)],
       ...(search
         ? {
             OR: [

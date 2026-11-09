@@ -65,7 +65,27 @@ test("cada operación de la API respeta su política de acceso", async ({ playwr
       email, password, firstName: "Cuenta", lastName: "Restringida"
     });
     await call(restricted, "POST", "/auth/login", 200, { email, password });
-    await call(restricted, "GET", "/auth/me", 200);
+    const ownAccount = await call(restricted, "GET", "/auth/me", 200);
+    await call(restricted, "PATCH", "/auth/me", 400, { roleId: role.id, email: "otro@example.test" });
+    const updatedProfile = await call(restricted, "PATCH", "/auth/me", 200, {
+      firstName: "Nombre actualizado",
+      displayName: "Perfil de prueba",
+      phone: "+52 999 123 4567",
+      avatarColor: "green"
+    });
+    expect(updatedProfile).toMatchObject({
+      id: ownAccount.id,
+      roleId: ownAccount.roleId,
+      email,
+      firstName: "Nombre actualizado",
+      displayName: "Perfil de prueba",
+      phone: "+52 999 123 4567",
+      avatarColor: "green"
+    });
+    const privateProfile = await call(restricted, "GET", "/auth/me", 200);
+    expect(privateProfile.phone).toBe(updatedProfile.phone);
+    const managedUser = await call(admin, "GET", "/users/" + ownAccount.id, 200);
+    expect(managedUser).not.toHaveProperty("phone");
 
     for (const { method, path } of operations) {
       const key = method + " " + path;

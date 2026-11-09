@@ -8,7 +8,7 @@ async function login(page) {
   await page.getByLabel("Correo electrónico").fill(email);
   await page.getByLabel("Contraseña", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/instructor$/);
 }
 test.afterEach(async ({ page }) => { await page.context().request.post(`${api}/auth/logout`); });
 test("acceso publico en espanol y proteccion de rutas", async ({ page }) => {
@@ -19,7 +19,9 @@ test("acceso publico en espanol y proteccion de rutas", async ({ page }) => {
 });
 test("configuración organizada por secciones", async ({ page }) => {
   await login(page);
-  await page.getByRole("link", { name: "Configuración", exact: true }).click();
+  const navigation = page.getByRole("navigation", { name: "Navegación principal" });
+  await navigation.getByRole("button", { name: "Gestión", exact: true }).click();
+  await navigation.getByRole("link", { name: "Configuración", exact: true }).click();
   await page.getByRole("tab", { name: "Identidad visual", exact: true }).click();
   await page.getByRole("heading", { name: "Manual de marca y diseño de la plataforma" }).waitFor();
   await page.getByRole("tab", { name: "Colores", exact: true }).click();
@@ -46,7 +48,7 @@ test("calificaciones permiten consultar por curso o participante", async ({ page
   await page.goto("/grades");
   await expect(page.getByRole("heading", { name: "Calificaciones", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Por participante", exact: true }).click();
-  await expect(page.getByRole("option", { name: "Todos los participantes" })).toBeAttached();
+  await expect(page.getByRole("combobox", { name: "Roles y organizaciones", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Por curso", exact: true }).click();
 });
 test("editor de certificados mantiene las acciones accesibles en movil", async ({ page }) => {

@@ -16,7 +16,7 @@ import {
 import { prisma } from "../lib/prisma.js";
 import { getAuthToken, requireAuth } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
-import { publicSession, publicUser } from "../utils/serializers.js";
+import { accountUser, publicSession, publicUser } from "../utils/serializers.js";
 import { idParamSchema } from "../validation/common.js";
 import { sendPasswordResetEmail } from "../services/email.service.js";
 import { assertPasswordPolicy, getPlatformSettings } from "../services/platform-settings.service.js";
@@ -42,6 +42,18 @@ const registrationLimiter = rateLimit({
   standardHeaders: "draft-7",
   legacyHeaders: false,
   message: { error: "Demasiados intentos de registro. Inténtalo más tarde." }
+});
+
+const profileSchema = z.object({
+  firstName: z.string().trim().min(2).max(80),
+  lastName: z.string().trim().min(2).max(80),
+  displayName: z.string().trim().max(60).transform((value) => value || null),
+  phone: z.string().trim().max(30)
+    .refine((value) => !value || (/^\+?[0-9 ().-]+$/.test(value) && value.replace(/\D/g, "").length >= 7), "Escribe un teléfono válido")
+    .transform((value) => value || null),
+  avatarColor: z.enum(["institutional", "green", "gold", "violet", "slate"])
+}).partial().strict().refine((data) => Object.keys(data).length > 0, {
+  message: "Incluye al menos un campo del perfil"
 });
 
 router.post(
@@ -161,7 +173,7 @@ router.post(
 
     res
       .cookie(env.COOKIE_NAME, token, authCookieOptionsUntil(expiresAt))
-      .json({ user: publicUser(user) });
+      .json({ user: accountUser(user) });
   })
 );
 
@@ -272,7 +284,7 @@ router.post(
       });
       return updated;
     });
-    res.json({ user: publicUser(user) });
+    res.json({ user: accountUser(user) });
   })
 );
 
@@ -300,8 +312,22 @@ router.post(
 );
 
 router.get("/me", requireAuth, (req, res) => {
-  res.json({ user: publicUser(req.user) });
+  res.json({ user: accountUser(req.user) });
 });
+
+router.patch(
+  "/me",
+  requireAuth,
+  validate(profileSchema),
+  asyncHandler(async (req, res) => {
+    const user = await prisma.user.update({
+      where: { id: req.user.id },
+      data: req.body,
+      include: { role: true, organization: true }
+    });
+    res.json({ user: accountUser(user) });
+  })
+);
 
 router.get(
   "/sessions",

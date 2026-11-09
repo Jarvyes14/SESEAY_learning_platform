@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { publicTemplate, publicCertificate, templateSelect, sendImage, persistCertificateImage } from "../utils/certificates.js";
 import { enrollmentScope, templateScope, requirePermission } from "../lib/permissions.js";
 import { Router } from "express";
@@ -29,13 +30,28 @@ const templateFields = {
   nameWidth: z.number().min(15).max(100),
   fontSize: z.number().int().min(12).max(120),
   textColor: z.string().regex(/^#[0-9A-F]{6}$/i, "El color debe usar el formato hexadecimal #RRGGBB"),
-  fontFamily: z.enum(["serif", "sans-serif", "cursive"])
+  fontFamily: z.enum(["serif", "sans-serif", "cursive"]),
+  qrPlacement: z.object({
+    x: z.number().min(0).max(100),
+    y: z.number().min(0).max(100),
+    size: z.number().min(12).max(35)
+  }).nullable().optional(),
+  qrWhiteBackground: z.boolean().optional(),
+  pngWhiteBackground: z.boolean().optional()
 };
 
 const createTemplateSchema = z.object(templateFields);
 const updateTemplateSchema = z.object(templateFields).partial().refine((data) => Object.keys(data).length > 0, {
   message: "Incluye al menos un campo para actualizar"
 });
+
+async function templateData({ backgroundImage, qrPlacement, ...fields }) {
+  return {
+    ...fields,
+    backgroundImage: backgroundImage ? await persistCertificateImage(backgroundImage) : undefined,
+    qrPlacement: qrPlacement === null ? Prisma.DbNull : qrPlacement
+  };
+}
 
 async function assertTemplateManager(user, templateId) {
   const template = await prisma.certificateTemplate.findUnique({ where: { id: templateId } });
@@ -49,8 +65,18 @@ async function assertTemplateManager(user, templateId) {
 router.get(
   "/verify/:certificateId",
   asyncHandler(async (req, res) => {
+    res.set("Cache-Control", "no-store");
     const certificate = await prisma.certificate.findUnique({
-      where: { certificateId: req.params.certificateId }
+      where: { certificateId: req.params.certificateId },
+      select: {
+        certificateId: true,
+        studentName: true,
+        courseName: true,
+        institutionName: true,
+        completionDate: true,
+        templateSnapshot: true,
+        revokedAt: true
+      }
     });
     if (!certificate || certificate.revokedAt) {
       throw new HttpError(404, "No se encontró un certificado válido");
@@ -91,9 +117,8 @@ router.post(
   allowRoles(...COURSE_EDITOR_ROLES),
   validate(createTemplateSchema),
   asyncHandler(async (req, res) => {
-    req.body.backgroundImage = await persistCertificateImage(req.body.backgroundImage);
     const template = await prisma.certificateTemplate.create({
-      data: { ...req.body, createdById: req.user.id }
+      data: { ...await templateData(req.body), createdById: req.user.id }
     });
     res.status(201).json({ data: publicTemplate(template) });
   })
@@ -106,10 +131,9 @@ router.patch(
   validate(updateTemplateSchema),
   asyncHandler(async (req, res) => {
     await assertTemplateManager(req.user, req.params.id);
-    if (req.body.backgroundImage) req.body.backgroundImage = await persistCertificateImage(req.body.backgroundImage);
     const template = await prisma.certificateTemplate.update({
       where: { id: req.params.id },
-      data: req.body
+      data: await templateData(req.body)
     });
     res.json({ data: publicTemplate(template) });
   })
