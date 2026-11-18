@@ -6,6 +6,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 const AccountPage = lazy(() => import("./pages/AccountPage.jsx"));
+const AdminDashboardPage = lazy(() => import("./pages/AdminDashboardPage.jsx"));
 const CertificatesPage = lazy(() => import("./pages/CertificatesPage.jsx"));
 const PublicCertificatePage = lazy(() => import("./pages/PublicCertificatePage.jsx"));
 const CourseBuilderPage = lazy(() => import("./pages/CourseBuilderPage.jsx"));
@@ -36,7 +37,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="account" element={<AccountPage />} />
-          <Route path="admin" element={<Home />} />
+          <Route element={<ProtectedRoute permissions={["reports.view"]} />}><Route path="admin" element={<AdminDashboardPage />} /></Route>
           <Route element={<ProtectedRoute permissions={["users.view"]} />}><Route path="admin/users" element={<UsersPage />} /></Route>
           <Route element={<ProtectedRoute permissions={["roles.view"]} />}><Route path="admin/roles" element={<RolesPage />} /></Route>
           <Route element={<ProtectedRoute permissions={["settings.view"]} />}><Route path="admin/settings" element={<SettingsPage />} /></Route>

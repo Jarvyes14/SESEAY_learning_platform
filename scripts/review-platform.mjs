@@ -23,10 +23,10 @@ try {
   await page.getByLabel('Correo electrónico', { exact: true }).fill(env.INITIAL_ADMIN_EMAIL);
   await page.getByLabel('Contraseña', { exact: true }).fill(env.INITIAL_ADMIN_PASSWORD);
   await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click();
-  await page.waitForURL('**/instructor');
+  await page.waitForURL('**/admin');
   const response = await context.request.get('http://localhost:4000/api/courses?limit=1');
   const course = (await response.json()).data[0];
-  const routes = ['/instructor', '/admin/users', '/admin/roles', '/learning', '/progress', '/grades', '/certificates', '/admin/settings', '/change-password'];
+  const routes = ['/admin', '/admin/users', '/admin/roles', '/instructor', '/learning', '/progress', '/grades', '/certificates', '/admin/settings', '/change-password'];
   if (course) routes.push(`/courses/${course.id}/builder`);
   for (const size of [{ width: 320, height: 740 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(size);

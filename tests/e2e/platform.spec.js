@@ -8,7 +8,7 @@ async function login(page) {
   await page.getByLabel("Correo electrónico").fill(email);
   await page.getByLabel("Contraseña", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click();
-  await expect(page).toHaveURL(/\/instructor$/);
+  await expect(page).toHaveURL(/\/admin$/);
 }
 test.afterEach(async ({ page }) => { await page.context().request.post(`${api}/auth/logout`); });
 test("acceso publico en espanol y proteccion de rutas", async ({ page }) => {

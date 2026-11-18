@@ -18,7 +18,8 @@ await page.goto("http://localhost:3000/login");
 await page.getByLabel("Correo electrónico").fill(envValue("INITIAL_ADMIN_EMAIL"));
 await page.getByLabel("Contraseña").fill(envValue("INITIAL_ADMIN_PASSWORD"));
 await page.getByRole("button", { name: "Iniciar sesión" }).click();
-await page.waitForURL(/\/instructor$/);
+await page.waitForURL(/\/admin$/);
+await page.getByRole("link", { name: "Cursos", exact: true }).click();
 await page.getByText("Cómo crear cursos en la plataforma", { exact: true }).first().waitFor();
 await page.screenshot({ path: path.join(output, "01-panel-cursos.png"), fullPage: false });
 

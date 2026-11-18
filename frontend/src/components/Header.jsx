@@ -5,6 +5,7 @@ import {
   BookOpen,
   ChevronDown,
   GraduationCap,
+  LayoutDashboard,
   LibraryBig,
   LogOut,
   Menu,
@@ -23,6 +24,7 @@ import Logo from "./Logo.jsx";
 import ProfileAvatar from "./ProfileAvatar.jsx";
 
 const navigation = [
+  ["Inicio", "/admin", LayoutDashboard, "reports.view"],
   ["Mi aprendizaje", "/learning", LibraryBig, "learning.view"],
   ["Cursos", "/instructor", BookOpen, "courses.view"],
   ["Progreso", "/progress", BarChart3, "progress.view"],
