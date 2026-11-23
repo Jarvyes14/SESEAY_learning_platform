@@ -15,7 +15,10 @@ export function certificateTemplateSnapshot(template) {
     nameWidth: template.nameWidth,
     fontSize: template.fontSize,
     textColor: template.textColor,
-    fontFamily: template.fontFamily
+    fontFamily: template.fontFamily,
+    ...(template.qrPlacement && { qrPlacement: template.qrPlacement }),
+    ...(template.qrWhiteBackground && { qrWhiteBackground: true }),
+    ...(template.pngWhiteBackground && { pngWhiteBackground: true })
   };
 }
 

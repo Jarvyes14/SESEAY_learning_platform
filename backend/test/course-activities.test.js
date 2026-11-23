@@ -113,3 +113,15 @@ test("student modular activities hide answers inside every assessment block", ()
   assert.equal(sanitized.content.modules[0].content.questions[0].correctIndex, undefined);
   assert.equal(sanitized.content.modules[1].content.statements[0].correctAnswer, undefined);
 });
+
+test("incorrect-section answers compare indices numerically beyond ten options", () => {
+  const activity = {
+    type: "INCORRECT_SECTION",
+    points: 4,
+    content: { sections: Array.from({ length: 12 }, (_, index) => ({ incorrect: index === 2 || index === 10 })) }
+  };
+  const selectedIndices = [10, 2];
+  assert.deepEqual(gradeAutomaticActivity(activity, { selectedIndices }), { score: 4, maxScore: 4 });
+  assert.deepEqual(gradeAutomaticActivity(activity, { selectedIndices: [1, 2] }), { score: 0, maxScore: 4 });
+  assert.deepEqual(selectedIndices, [10, 2]);
+});

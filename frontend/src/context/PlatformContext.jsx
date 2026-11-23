@@ -20,7 +20,7 @@ function applyTheme(settings) {
   const brand = normalizeBranding(settings.branding);
   for (const [key, value] of Object.entries(themeVariables(settings))) root.style.setProperty(key, value);
   root.style.fontSize = `${brand.fonts.baseSize}px`;
-  installBrandFonts(brand);
+  void installBrandFonts(brand);
   document.title = settings.platformName;
   let icon = document.querySelector('link[data-brand-favicon]');
   if (brand.faviconUrl) {

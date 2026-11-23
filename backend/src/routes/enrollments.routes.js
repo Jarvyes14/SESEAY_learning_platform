@@ -22,7 +22,15 @@ router.get(
       data: (await prisma.enrollment.findMany({
         where,
         include: {
-          student: { select: { id: true, firstName: true, lastName: true, email: true } },
+          student: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+              role: { select: { name: true, displayName: true } }
+            }
+          },
           course: true,
           courseProgress: true,
           certificate: true

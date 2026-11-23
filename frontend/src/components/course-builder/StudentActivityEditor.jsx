@@ -67,7 +67,10 @@ function emptyForm(type, initialModuleType = null) {
 }
 
 function moduleId() {
-  return globalThis.crypto?.randomUUID?.() ?? `module-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const crypto = globalThis.crypto;
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return `module-${Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("")}`;
 }
 
 function emptyModule(type) {

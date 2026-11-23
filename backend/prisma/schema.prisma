@@ -124,6 +124,9 @@ model User {
   passwordHash         String
   firstName            String
   lastName             String
+  displayName          String?
+  phone                String?
+  avatarColor          String                @default("institutional")
   isActive             Boolean               @default(true)
   mustChangePassword   Boolean               @default(false)
   roleId               String                @db.Uuid
@@ -456,6 +459,9 @@ model CertificateTemplate {
   fontSize        Int      @default(42)
   textColor       String   @default("#1F2937")
   fontFamily      String   @default("serif")
+  qrPlacement     Json?
+  qrWhiteBackground  Boolean @default(false)
+  pngWhiteBackground Boolean @default(false)
   createdById     String   @db.Uuid
   createdBy       User     @relation("CertificateTemplateCreator", fields: [createdById], references: [id], onDelete: Cascade)
   courses         Course[]

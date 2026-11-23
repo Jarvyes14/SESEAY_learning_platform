@@ -1,5 +1,20 @@
 import { prisma } from "../lib/prisma.js";
-export const templateSelect = { id: true, name: true, nameX: true, nameY: true, nameWidth: true, fontSize: true, textColor: true, fontFamily: true, createdById: true, createdAt: true, updatedAt: true };
+export const templateSelect = {
+  id: true,
+  name: true,
+  nameX: true,
+  nameY: true,
+  nameWidth: true,
+  fontSize: true,
+  textColor: true,
+  fontFamily: true,
+  qrPlacement: true,
+  qrWhiteBackground: true,
+  pngWhiteBackground: true,
+  createdById: true,
+  createdAt: true,
+  updatedAt: true
+};
 export async function persistCertificateImage(source) {
   const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(source ?? "");
   if (!match) throw new Error("Formato de imagen no válido");

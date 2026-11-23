@@ -65,7 +65,7 @@ export function requirePermission(user, key) { if (!hasPermission(user, key)) th
 export function expandPermissions(keys) {
   const result = new Set(keys);
   for (const key of result) for (const dependency of PERMISSIONS.find(item => item.key === key)?.requires ?? []) result.add(dependency);
-  return [...result].sort();
+  return [...result].sort((left, right) => left.localeCompare(right, "en"));
 }
 export function canDelegateRole(user, role) {
   if (isRoot(user)) return true;

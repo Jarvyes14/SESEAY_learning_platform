@@ -48,3 +48,12 @@ export function publicSession(session, currentSessionId) {
     current: session.id === currentSessionId
   };
 }
+
+export function accountUser(user) {
+  return {
+    ...publicUser(user),
+    displayName: user.displayName,
+    phone: user.phone,
+    avatarColor: user.avatarColor
+  };
+}

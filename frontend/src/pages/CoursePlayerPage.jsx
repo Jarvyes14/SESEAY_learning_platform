@@ -88,7 +88,7 @@ export default function CoursePlayerPage() {
   }
 
   return (
-    <div className="grid min-h-[calc(100dvh-9rem)] min-w-0 lg:grid-cols-[minmax(260px,300px)_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
+    <div className="container-page grid min-h-[calc(100dvh-9rem)] min-w-0 lg:grid-cols-[minmax(260px,300px)_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
       <aside className="min-w-0 self-start border-b border-border bg-surface lg:sticky lg:top-0 lg:max-h-dvh lg:overflow-y-auto lg:border-b-0 lg:border-r">
         <div className="border-b border-border p-5">
           <Link to="/learning" className="text-xs font-semibold text-primary">← Mis cursos</Link>

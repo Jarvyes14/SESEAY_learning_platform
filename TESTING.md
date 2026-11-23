@@ -62,3 +62,43 @@ npm run test:e2e
 npm run test:all
 npm run test:report
 ```
+
+## GitHub Actions y protección de main
+
+El recorrido académico envía dos entregas simultáneas por actividad, comprueba que un revisor de otra organización no puede ver ni calificar la entrega y vence la sesión en PostgreSQL para volver a presentar la cookie original. Para ejecutarlo localmente, configura `DATABASE_URL` con la misma base desechable que usa la API. La prueba solo vence la sesión de la cuenta que acaba de crear.
+
+El workflow Regresión se ejecuta en pushes a ramas distintas de main y en PR hacia main. Cada navegador recibe su propia base temporal y su propio buzón Mailpit. La suite aplica migraciones, arranca el frontend compilado y la API, y conserva los reportes y las trazas como artefactos.
+
+Abre una PR para registrar los tres checks. En la regla de protección de main, exige pull requests y selecciona los checks Regresión (chromium), Regresión (firefox) y Regresión (webkit). Verifica los nombres tal como aparecen en la primera ejecución y exige que la rama esté al día antes de integrar. Restringe los permisos de bypass si el bloqueo debe aplicarse también a administradores.
+
+Para ejecutar E2E localmente, usa un entorno desechable con PostgreSQL y Mailpit. Configura E2E_ADMIN_EMAIL y E2E_ADMIN_PASSWORD con las credenciales del seed y E2E_MAILPIT_URL si el buzón no está en http://localhost:8025. El recorrido académico deja registros en la base temporal, que CI descarta al finalizar.
+
+El check **Despliegue Docker HTTPS** construye y arranca el Compose de producción en GitHub Actions con datos temporales. Chromium verifica el acceso por Caddy, la cookie segura y la recarga de una ruta protegida. Caddy usa su CA local para localhost y Playwright acepta ese certificado de prueba. Cuando aparezca el check en la PR, agrégalo a la lista de checks requeridos de main.
+
+La suite de autorización inventaría los routers de Express y comprueba el acceso anónimo y el rechazo con un rol sin permisos. Usa un proceso de API separado en CI para aislar los límites de solicitudes. Los casos permitidos y de alcance por recurso siguen en las pruebas funcionales.
+
+## SonarQube local
+
+Desde la raíz del repositorio, inicia la instancia con Docker Desktop:
+
+```powershell
+docker compose -p seseay-sonar -f docker-compose.sonar.yml up -d
+```
+
+Abre http://localhost:9000, inicia sesión con las credenciales iniciales admin/admin y cambia la contraseña. Crea un token de análisis desde tu cuenta. La instancia usa almacenamiento local separado y escucha solo en 127.0.0.1.
+
+Con Node 22 o posterior, instala las dependencias de la raíz, backend y frontend, y genera Prisma antes de medir. Genera los reportes desde la raíz:
+
+```powershell
+npm run coverage:sonar
+```
+
+Los reportes incluyen las pruebas unitarias del backend, las unitarias de Vitest y las pruebas de API con Supertest. El job de Chromium conserva ambos LCOV como artefactos. SonarQube analiza también los archivos de código fuente que no aparecen en esos reportes. Para medir las líneas ejecutadas durante los E2E se requiere instrumentación adicional.
+
+Una vez que SONAR_TOKEN esté cargado en el entorno de PowerShell, ejecuta desde la raíz:
+
+```powershell
+docker run --rm --network seseay-sonar_default -e SONAR_HOST_URL=http://sonar:9000 -e SONAR_TOKEN --mount "type=bind,source=$($PWD.Path),target=/usr/src" sonarsource/sonar-scanner-cli:latest
+```
+
+Consulta el proyecto SESEAY en SonarQube. El token debe mantenerse fuera del repositorio.

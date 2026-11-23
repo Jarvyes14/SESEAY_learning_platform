@@ -44,7 +44,16 @@ router.get(
     const data = await prisma.enrollment.findMany({
       where,
       include: {
-        student: { select: { id: true, firstName: true, lastName: true, email: true } },
+        student: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            role: { select: { name: true, displayName: true } },
+            organization: { select: { id: true, name: true } }
+          }
+        },
         course: { select: { id: true, title: true, passingGrade: true } },
         courseProgress: {
           select: { completionPercent: true, finalGrade: true, passed: true, completedAt: true }

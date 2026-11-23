@@ -9,3 +9,6 @@ playwright-artifacts/
 frontend/.vite/
 backend/prisma/dev.db
 .idea/
+playwright-authorization-report/
+coverage/
+.scannerwork/

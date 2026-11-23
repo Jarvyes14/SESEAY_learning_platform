@@ -226,7 +226,7 @@ function gradeAutomaticContent(type, content, response, fallbackPoints = 1) {
     const expected = sections
       .map((section, index) => (section.incorrect ? index : null))
       .filter((index) => index !== null);
-    const selected = [...(response?.selectedIndices ?? [])].sort();
+    const selected = [...(response?.selectedIndices ?? [])].sort((left, right) => left - right);
     const correct =
       expected.length === selected.length &&
       expected.every((index, position) => index === selected[position]);

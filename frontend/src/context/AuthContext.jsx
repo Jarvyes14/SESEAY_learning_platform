@@ -47,6 +47,14 @@ export function AuthProvider({ children }) {
         setUser(result.user);
         return result.user;
       },
+      async updateProfile(changes) {
+        const result = await api("/auth/me", {
+          method: "PATCH",
+          body: JSON.stringify(changes)
+        });
+        setUser(result.user);
+        return result.user;
+      },
       async changePassword(credentials) {
         const result = await api("/auth/change-password", {
           method: "POST",
