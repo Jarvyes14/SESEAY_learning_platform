@@ -365,3 +365,11 @@ https://capacitacion.tudominio.com/health
   -> Caddy
   -> backend health check
 ```
+
+## Diagramas y documentación técnica
+
+La [documentación de arquitectura](docs/arquitectura/README.md) incluye diagramas
+en PNG y SVG, fuentes editables, el catálogo de rutas de la API y el diccionario
+de datos generado desde Prisma. La [galería visual](docs/arquitectura/galeria.html)
+presenta los componentes, el despliegue Docker, la autenticación, el aprendizaje,
+la validación del proyecto y las relaciones de la base de datos.
