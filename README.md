@@ -373,3 +373,7 @@ en PNG y SVG, fuentes editables, el catálogo de rutas de la API y el diccionari
 de datos generado desde Prisma. La [galería visual](docs/arquitectura/galeria.html)
 presenta los componentes, el despliegue Docker, la autenticación, el aprendizaje,
 la validación del proyecto y las relaciones de la base de datos.
+
+## Descarga de la versión de entrega
+
+La [ficha de la versión 1.0.0](docs/version-1.0.0.md) identifica el alcance de la entrega y su estado de aceptación. Descarga el [código fuente de v1.0.0](https://github.com/Jarvyes14/SESEAY_learning_platform/archive/refs/tags/v1.0.0.zip) o clona esa etiqueta para recuperar la revisión exacta.
